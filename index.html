@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="UTF-8">
+<title>Slovíčka / Vety – 3 jazyky</title>
+<style>
+/* Základný štýl */
+body { font-family: Arial, sans-serif; margin: 20px; line-height: 1.4; }
+h2, h3 { text-align: center; }
+textarea { width: 100%; height: 120px; margin-bottom: 10px; padding: 5px; font-size: 1em; box-sizing: border-box; }
+button { margin: 3px; padding: 8px 12px; font-size: 1em; border-radius: 6px; border: 1px solid #333; cursor: pointer; background-color: #f0f0f0; transition: background 0.2s; }
+button:hover { background-color: #ddd; }
+#nevedene-en, #nevedene-de, #nevedene-es { height: 80px; margin-top: 5px; }
+#vyberSkupinyInfo-en, #vyberSkupinyInfo-de, #vyberSkupinyInfo-es,
+#aktualneSlovo-en, #aktualneSlovo-de, #aktualneSlovo-es {
+    font-weight: bold; margin-bottom: 5px; display:block; font-size: 1.1em;
+}
+.tab { display: none; }
+.tab-buttons { text-align: center; margin-bottom: 10px; }
+.tab-buttons button { font-weight: bold; margin-right: 5px; }
+@media (max-width: 600px) {
+    button { width: 100%; margin: 5px 0; }
+    textarea { height: 100px; font-size: 0.95em; }
+}
+</style>
+</head>
+<body>
+
+<h2>Slovíčka / Vety – Osobný tréner (3 jazyky)</h2>
+
+<div class="tab-buttons">
+  <button onclick="showTab('en')">Angličtina</button>
+  <button onclick="showTab('de')">Nemčina</button>
+  <button onclick="showTab('es')">Španielčina</button>
+</div>
+
+<!-- ANGLIČTINA -->
+<div id="tab-en" class="tab">
+  <h3>Angličtina</h3>
+  <textarea id="vstup-en" placeholder="(1) SJ 1 = AJ 1 // SJ 2 = AJ 2"></textarea>
+  <button onclick="nacitaj('en')">Načítať</button>
+  <span id="vyberSkupinyInfo-en"></span>
+  <button onclick="vyberSkupinu('en')">Vyber skupinu</button>
+  <button onclick="shuffle('en')">Zamiešať</button>
+
+  <div id="aktualneSlovo-en">Tu sa zobrazí slovíčko / veta</div>
+
+  <button onclick="skontroluj('en')">Skontroluj</button>
+  <button onclick="dalsie('en')">Ďalšie</button>
+  <button onclick="neviem('en')">Neviem</button>
+
+  <textarea id="nevedene-en" placeholder="Nevedené slovíčka / vety"></textarea>
+  <button onclick="nacitajNevedene('en')">Trénovať nevedené</button>
+</div>
+
+<!-- NEMČINA -->
+<div id="tab-de" class="tab">
+  <h3>Nemčina</h3>
+  <textarea id="vstup-de" placeholder="(1) SJ 1 = DE 1 // SJ 2 = DE 2"></textarea>
+  <button onclick="nacitaj('de')">Načítať</button>
+  <span id="vyberSkupinyInfo-de"></span>
+  <button onclick="vyberSkupinu('de')">Vyber skupinu</button>
+  <button onclick="shuffle('de')">Zamiešať</button>
+
+  <div id="aktualneSlovo-de">Tu sa zobrazí slovíčko / veta</div>
+
+  <button onclick="skontroluj('de')">Skontroluj</button>
+  <button onclick="dalsie('de')">Ďalšie</button>
+  <button onclick="neviem('de')">Neviem</button>
+
+  <textarea id="nevedene-de" placeholder="Nevedené slovíčka / vety"></textarea>
+  <button onclick="nacitajNevedene('de')">Trénovať nevedené</button>
+</div>
+
+<!-- ŠPANIELČINA -->
+<div id="tab-es" class="tab">
+  <h3>Španielčina</h3>
+  <textarea id="vstup-es" placeholder="(1) SJ 1 = ES 1 // SJ 2 = ES 2"></textarea>
+  <button onclick="nacitaj('es')">Načítať</button>
+  <span id="vyberSkupinyInfo-es"></span>
+  <button onclick="vyberSkupinu('es')">Vyber skupinu</button>
+  <button onclick="shuffle('es')">Zamiešať</button>
+
+  <div id="aktualneSlovo-es">Tu sa zobrazí slovíčko / veta</div>
+
+  <button onclick="skontroluj('es')">Skontroluj</button>
+  <button onclick="dalsie('es')">Ďalšie</button>
+  <button onclick="neviem('es')">Neviem</button>
+
+  <textarea id="nevedene-es" placeholder="Nevedené slovíčka / vety"></textarea>
+  <button onclick="nacitajNevedene('es')">Trénovať nevedené</button>
+</div>
+
+<script>
+// Stav pre každý jazyk
+let vse = { en: [], de: [], es: [] };
+let aktivnaSkupina = { en: [], de: [], es: [] };
+let aktualneIndex = { en: 0, de: 0, es: 0 };
+let nevedene = { en: [], de: [], es: [] };
+let pocetSkupin = { en: 0, de: 0, es: 0 };
+let zobrazeneAnglicky = { en: false, de: false, es: false };
+let docasneVymazane = { en: null, de: null, es: null };
+let trainingNevedene = { en: false, de: false, es: false };
+
+// Prepnúť záložku
+function showTab(lang) {
+    ['en','de','es'].forEach(l => {
+        document.getElementById('tab-' + l).style.display = (l === lang ? 'block' : 'none');
+    });
+}
+
+// Načítať text
+function nacitaj(lang) {
+    let text = document.getElementById('vstup-' + lang).value.trim();
+    if(!text) { alert('Nič na načítanie.'); return; }
+    vse[lang] = text.split(/\n/).map(line => line.trim());
+    pocetSkupin[lang] = vse[lang].length;
+    alert(`Načítaných ${pocetSkupin[lang]} skupín.`);
+    localStorage.setItem('slovickaText-' + lang, text);
+}
+
+// Vybrať skupinu
+function vyberSkupinu(lang) {
+    if(pocetSkupin[lang] === 0) { alert('Najprv klikni Načítať.'); return; }
+    let cislo = prompt(`Napíš číslo skupiny 1 - ${pocetSkupin[lang]}:`);
+    let num = parseInt(cislo);
+    if(num >=1 && num <= pocetSkupin[lang]) {
+        aktivnaSkupina[lang] = vse[lang][num-1].split('//').map(x => x.trim()).filter(x => x.length);
+        aktualneIndex[lang] = 0;
+        zobrazeneAnglicky[lang] = false;
+        docasneVymazane[lang] = null;
+        trainingNevedene[lang] = false;
+        alert(`Vybraná skupina ${num} obsahuje ${aktivnaSkupina[lang].length} slovíčok/viet.`);
+        document.getElementById('vyberSkupinyInfo-' + lang).textContent = `Vybraná skupina: ${num}`;
+        document.getElementById('aktualneSlovo-' + lang).textContent = '';
+        zacniSkusanie(lang);
+    } else { alert("Neplatné číslo skupiny."); }
+}
+
+// Shuffle
+function shuffle(lang) {
+    if(!aktivnaSkupina[lang] || aktivnaSkupina[lang].length===0) return;
+    for (let i = aktivnaSkupina[lang].length - 1; i > 0; i--) {
+        let j = Math.floor(Math.random() * (i + 1));
+        [aktivnaSkupina[lang][i], aktivnaSkupina[lang][j]] = [aktivnaSkupina[lang][j], aktivnaSkupina[lang][i]];
+    }
+    aktualneIndex[lang]=0;
+    zacniSkusanie(lang);
+}
+
+// Zobrazenie aktuálneho slovíčka
+function zacniSkusanie(lang) {
+    if(!aktivnaSkupina[lang] || aktualneIndex[lang] >= aktivnaSkupina[lang].length) {
+        document.getElementById('aktualneSlovo-' + lang).textContent = 'Koniec skupiny';
+        zobrazeneAnglicky[lang] = false;
+        docasneVymazane[lang] = null;
+        return;
+    }
+    let slovicko = aktivnaSkupina[lang][aktualneIndex[lang]].split('=')[0].trim();
+    slovicko = slovicko.replace(/^\(\d+\)\s*/, '');
+    document.getElementById('aktualneSlovo-' + lang).textContent = slovicko;
+    zobrazeneAnglicky[lang] = false;
+}
+
+// Skontroluj
+function skontroluj(lang) {
+    if(!aktivnaSkupina[lang] || aktualneIndex[lang] >= aktivnaSkupina[lang].length || zobrazeneAnglicky[lang]) return;
+    let parts = aktivnaSkupina[lang][aktualneIndex[lang]].split('=');
+    if(parts.length < 2) {
+        document.getElementById('aktualneSlovo-' + lang).textContent = '(chýba = preklad)';
+        zobrazeneAnglicky[lang] = true;
+        return;
+    }
+    let spravne = parts.slice(1).join('=').trim();
+    document.getElementById('aktualneSlovo-' + lang).textContent = spravne;
+
+    try {
+        let msg = new SpeechSynthesisUtterance();
+        msg.text = spravne;
+        msg.lang = (lang==='en'?'en-GB':(lang==='de'?'de-DE':'es-ES'));
+        window.speechSynthesis.speak(msg);
+    } catch(e){}
+
+    zobrazeneAnglicky[lang] = true;
+    if(trainingNevedene[lang]) {
+        docasneVymazane[lang] = aktivnaSkupina[lang][aktualneIndex[lang]];
+    }
+}
+
+// Ďalšie
+function dalsie(lang) {
+    if(!aktivnaSkupina[lang]) return;
+    if(trainingNevedene[lang] && docasneVymazane[lang] !== null) {
+        let idx = aktivnaSkupina[lang].indexOf(docasneVymazane[lang]);
+        if(idx !== -1) {
+            aktivnaSkupina[lang].splice(idx,1);
+            let nidx = nevedene[lang].indexOf(docasneVymazane[lang]);
+            if(nidx !== -1) nevedene[lang].splice(nidx,1);
+        }
+        document.getElementById('nevedene-' + lang).value = nevedene[lang].join('\n');
+        localStorage.setItem('nevedeneText-' + lang, nevedene[lang].join('\n'));
+        docasneVymazane[lang] = null;
+
+        if(aktivnaSkupina[lang].length === 0) {
+            document.getElementById('aktualneSlovo-' + lang).textContent = 'Koniec skupiny';
+            return;
+        }
+        if(aktualneIndex[lang] >= aktivnaSkupina[lang].length) aktualneIndex[lang]=0;
+        zacniSkusanie(lang);
+        return;
+    }
+
+    if(!zobrazeneAnglicky[lang]) return;
+    aktualneIndex[lang]++;
+    zacniSkusanie(lang);
+}
+
+// Neviem
+function neviem(lang) {
+    if(docasneVymazane[lang] !== null) {
+        if(!nevedene[lang].includes(docasneVymazane[lang])) {
+            nevedene[lang].push(docasneVymazane[lang]);
+        }
+        document.getElementById('nevedene-' + lang).value = nevedene[lang].join('\n');
+        localStorage.setItem('nevedeneText-' + lang, nevedene[lang].join('\n'));
+        docasneVymazane[lang] = null;
+        if(aktivnaSkupina[lang].length === 0) {
+            aktivnaSkupina[lang] = nevedene[lang];
+            aktualneIndex[lang] = 0;
+        }
+        zacniSkusanie(lang);
+        return;
+    }
+
+    if(!aktivnaSkupina[lang] || aktualneIndex[lang] >= aktivnaSkupina[lang].length) return;
+    let slovicko = aktivnaSkupina[lang][aktualneIndex[lang]].trim();
+    if(!nevedene[lang].includes(slovicko)) {
+        nevedene[lang].push(slovicko);
+        document.getElementById('nevedene-' + lang).value = nevedene[lang].join('\n');
+        localStorage.setItem('nevedeneText-' + lang, nevedene[lang].join('\n'));
+    }
+    aktualneIndex[lang]++;
+    zacniSkusanie(lang);
+}
+
+// Tréning nevedených
+function nacitajNevedene(lang) {
+    if(nevedene[lang].length === 0) { alert('Zoznam nevedených je prázdny.'); return; }
+    trainingNevedene[lang] = true;
+    aktivnaSkupina[lang] = nevedene[lang];
+    aktualneIndex[lang] = 0;
+    zobrazeneAnglicky[lang] = false;
+    docasneVymazane[lang] = null;
+    alert(`Načítaná skupina nevedených slovíčok: ${aktivnaSkupina[lang].length}`);
+    document.getElementById('aktualneSlovo-' + lang).textContent = '';
+    zacniSkusanie(lang);
+}
+
+// Načítanie uložených slovíčok po štarte
+window.addEventListener('load', function() {
+    ['en','de','es'].forEach(lang => {
+        let ulozeneNevedene = localStorage.getItem('nevedeneText-' + lang);
+        if(ulozeneNevedene) {
+            nevedene[lang] = ulozeneNevedene.split('\n').filter(x => x.length);
+            document.getElementById('nevedene-' + lang).value = ulozeneNevedene;
+        }
+        let ulozeneSlovicka = localStorage.getItem('slovickaText-' + lang);
+        if(ulozeneSlovicka) document.getElementById('vstup-' + lang).value = ulozeneSlovicka;
+    });
+    showTab('en'); // predvolená záložka
+});
+</script>
+
+</body>
+</html>
